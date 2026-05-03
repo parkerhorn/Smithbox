@@ -486,6 +486,83 @@ namespace SoulsFormats
 
 
         /// <summary>
+        /// Returns a copy of the key used for encrypting AC6 save files on PC.
+        /// </summary>
+        public static byte[] GetAC6SaveKey()
+        {
+            return (byte[])Keys.AC6_SAVE_KEY.Clone();
+        }
+
+        /// <summary>
+        /// Decrypts one entry from an AC6 SL2 save file.
+        /// Layout: [16-byte IV] [AES-CBC encrypted data]
+        /// </summary>
+        public static byte[] DecryptAC6SL2Entry(byte[] data)
+        {
+            byte[] iv = new byte[16];
+            Buffer.BlockCopy(data, 0, iv, 0, 16);
+
+            using Aes aes = Aes.Create();
+            aes.Mode = CipherMode.CBC;
+            aes.BlockSize = 128;
+            aes.Padding = PaddingMode.None;
+            aes.Key = Keys.AC6_SAVE_KEY;
+            aes.IV = iv;
+
+            ICryptoTransform decryptor = aes.CreateDecryptor();
+            using var encStream = new MemoryStream(data, 16, data.Length - 16);
+            using var cryptoStream = new CryptoStream(encStream, decryptor, CryptoStreamMode.Read);
+            using var decStream = new MemoryStream();
+            cryptoStream.CopyTo(decStream);
+            return decStream.ToArray();
+        }
+
+        /// <summary>
+        /// Encrypts one entry for an AC6 SL2 save file, reusing the existing IV.
+        /// Layout of result: [16-byte IV] [AES-CBC encrypted data]
+        /// </summary>
+        public static byte[] EncryptAC6SL2Entry(byte[] decrypted, byte[] iv)
+        {
+            using Aes aes = Aes.Create();
+            aes.Mode = CipherMode.CBC;
+            aes.BlockSize = 128;
+            aes.Padding = PaddingMode.None;
+            aes.Key = Keys.AC6_SAVE_KEY;
+            aes.IV = iv;
+
+            ICryptoTransform encryptor = aes.CreateEncryptor();
+            using var decStream = new MemoryStream(decrypted);
+            using var cryptoStream = new CryptoStream(decStream, encryptor, CryptoStreamMode.Read);
+            using var encStream = new MemoryStream();
+            encStream.Write(iv, 0, 16);
+            cryptoStream.CopyTo(encStream);
+            return encStream.ToArray();
+        }
+
+        /// <summary>
+        /// Computes the MD5 checksum over the body of a decrypted AC6 SL2 entry.
+        /// The checksum covers bytes [4 .. length-28] (skipping leading int and trailing checksum+padding).
+        /// </summary>
+        public static byte[] ComputeAC6SL2Checksum(byte[] decrypted)
+        {
+            const int start = 4;
+            const int tailSize = 12 + 16; // 0xC padding + MD5
+            int end = decrypted.Length - tailSize;
+            return MD5.HashData(decrypted.AsSpan(start, end - start));
+        }
+
+        /// <summary>
+        /// Patches the stored MD5 checksum inside a decrypted AC6 SL2 entry in-place.
+        /// </summary>
+        public static void PatchAC6SL2Checksum(byte[] decrypted)
+        {
+            byte[] checksum = ComputeAC6SL2Checksum(decrypted);
+            const int tailSize = 12 + 16;
+            int checksumOffset = decrypted.Length - tailSize;
+            Buffer.BlockCopy(checksum, 0, decrypted, checksumOffset, 16);
+        }
+
+        /// <summary>
         /// Decrypts and unpacks DS2's regulation BND4 from the specified path.
         /// </summary>
         public static BND4 DecryptDS2Regulation(string path)

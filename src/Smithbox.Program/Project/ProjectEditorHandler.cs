@@ -7,6 +7,7 @@ using StudioCore.Editors.MapEditor;
 using StudioCore.Editors.MaterialEditor;
 using StudioCore.Editors.ModelEditor;
 using StudioCore.Editors.ParamEditor;
+using StudioCore.Editors.SaveEditor;
 using StudioCore.Editors.TextEditor;
 using StudioCore.Editors.TextureViewer;
 using StudioCore.Utilities;
@@ -71,6 +72,10 @@ public class ProjectEditorHandler : IDisposable
     public AnimEditorScreen AnimEditor;
     public AnimEditorStub AnimEditorStub;
 
+    // Save Editor
+    public SaveData SaveData;
+    public SaveEditorScreen SaveEditor;
+    public SaveEditorStub SaveEditorStub;
 
     // Data tasks
     private Task<bool> _projectDataTask;
@@ -82,6 +87,7 @@ public class ProjectEditorHandler : IDisposable
     private Task<bool> _materialDataTask;
     private Task<bool> _textureDataTask;
     private Task<bool> _animDataTask;
+    private Task<bool> _saveDataTask;
 
     public ProjectEditorHandler(ProjectEntry project)
     {
@@ -99,6 +105,7 @@ public class ProjectEditorHandler : IDisposable
         TextureViewerStub = new(Project);
         FileBrowserStub = new(Project);
         AnimEditorStub = new(Project);
+        SaveEditorStub = new(Project);
     }
 
     public async Task<bool> InitializeData(ProjectInitType initType, bool silent)
@@ -178,6 +185,11 @@ public class ProjectEditorHandler : IDisposable
             tasks.Add(_animDataTask);
         }
 
+        // Save Editor (always available, loads save files on demand)
+        SaveData = new(Project);
+        _saveDataTask = SaveData.Setup();
+        tasks.Add(_saveDataTask);
+
         bool[] results = await Task.WhenAll(tasks);
 
         if (!silent)
@@ -232,6 +244,11 @@ public class ProjectEditorHandler : IDisposable
             Smithbox.Log(this, _animDataTask.Result
                 ? "[Animation Editor] Setup Animation Bank."
                 : "[Animation Editor] Failed to setup Animation Bank.");
+
+        if (_saveDataTask != null)
+            Smithbox.Log(this, _saveDataTask.Result
+                ? "[Save Editor] Setup Save Bank."
+                : "[Save Editor] Failed to setup Save Bank.");
     }
 
     public void InitializeEditors(ProjectInitType initType)
@@ -294,6 +311,12 @@ public class ProjectEditorHandler : IDisposable
             firstEditor ??= AnimEditor;
         }
 
+        if (SaveData != null)
+        {
+            SaveEditor = new SaveEditorScreen(Project);
+            firstEditor ??= SaveEditor;
+        }
+
         FocusedEditor = firstEditor;
     }
 
@@ -310,6 +333,7 @@ public class ProjectEditorHandler : IDisposable
         GparamData?.Dispose();
         MaterialData?.Dispose();
         TextureData?.Dispose();
+        SaveData?.Dispose();
     }
     #endregion
 }

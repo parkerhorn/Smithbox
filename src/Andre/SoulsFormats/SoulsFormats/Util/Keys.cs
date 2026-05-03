@@ -19,6 +19,8 @@ public class Keys
 
     public static readonly byte[] NR_SAVE_KEY = ParseHexString("18 F6 32 66 05 BD 17 8A 55 24 52 3A C0 A0 C6 09");
 
+    public static readonly byte[] AC6_SAVE_KEY = { 0xB1, 0x56, 0x87, 0x9F, 0x13, 0x48, 0x97, 0x98, 0x70, 0x05, 0xC4, 0x87, 0x00, 0xAE, 0xF8, 0x79 };
+
     /// <summary>
     /// Regulation Keys
     /// </summary>

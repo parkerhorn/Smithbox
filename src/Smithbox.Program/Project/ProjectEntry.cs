@@ -5,6 +5,7 @@ using StudioCore.Editors.MapEditor;
 using StudioCore.Editors.MaterialEditor;
 using StudioCore.Editors.ModelEditor;
 using StudioCore.Editors.ParamEditor;
+using StudioCore.Editors.SaveEditor;
 using StudioCore.Editors.TextEditor;
 using StudioCore.Logger;
 using StudioCore.Utilities;
@@ -79,6 +80,9 @@ public class ProjectEntry
 
         if (Handler.AnimEditorStub != null)
             Handler.AnimEditorStub.Display(dt, commands);
+
+        if (Handler.SaveEditorStub != null)
+            Handler.SaveEditorStub.Display(dt, commands);
 
         // Auto-Save
         AutomaticSaveInterval = (int)CFG.Current.Project_Automatic_Save_Interval;
